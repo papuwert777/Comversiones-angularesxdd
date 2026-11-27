@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NERV // MAGI - Conversor de Sistemas Angulares</title>
+  <style>
+    :root {
+      --bg-dark: #07070a;
+      --panel-bg: #0f1016;
+      --eva-orange: #ff7b00;
+      --eva-green: #39ff14;
+      --eva-purple: #8b5cf6;
+      --eva-red: #ff2a2a;
+      --grid-line: rgba(255, 123, 0, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Courier New', Courier, monospace;
+      background-color: var(--bg-dark);
+      background-image: 
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 25px 25px;
+      color: var(--eva-orange);
+      margin: 0;
+      padding: 20px;
+      text-transform: uppercase;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    /* Franja de advertencia estilo Evangelion */
+    .hazard-bar {
+      height: 12px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--eva-orange),
+        var(--eva-orange) 12px,
+        #000 12px,
+        #000 24px
+      );
+      border: 1px solid var(--eva-orange);
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 2px solid var(--eva-orange);
+      box-shadow: 0 0 15px rgba(255, 123, 0, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.8);
+      padding: 20px;
+      position: relative;
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+    }
+
+    .header-tag {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--eva-orange);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    h1, h2 {
+      margin: 0;
+      letter-spacing: 2px;
+      text-shadow: 0 0 8px rgba(255, 123, 0, 0.6);
+    }
+
+    .status-badge {
+      background: var(--eva-red);
+      color: #000;
+      font-weight: bold;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      letter-spacing: 1px;
+      animation: blink 1.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 24px;
+      align-items: center;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+      border-left: 3px solid var(--eva-purple);
+      padding-left: 12px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      color: var(--eva-orange);
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      background: #050508;
+      border: 1px solid var(--eva-orange);
+      color: var(--eva-green);
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.1rem;
+      font-weight: bold;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--eva-green);
+      box-shadow: 0 0 10px rgba(57, 255, 20, 0.4);
+    }
+
+    .dms-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dms-row div { flex: 1; }
+    .dms-row span { font-size: 0.7rem; color: #a78bfa; display: block; margin-bottom: 2px; }
+
+    #radPi {
+      display: inline-block;
+      margin-top: 6px;
+      color: var(--eva-green);
+      font-size: 0.85rem;
+    }
+
+    .radar-box {
+      text-align: center;
+      border: 1px dashed var(--eva-orange);
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    canvas {
+      display: block;
+      margin: auto;
+      cursor: crosshair;
+      border-radius: 50%;
+      box-shadow: 0 0 20px rgba(57, 255, 20, 0.15);
+    }
+
+    button {
+      background: transparent;
+      color: var(--eva-orange);
+      border: 2px solid var(--eva-orange);
+      padding: 10px 18px;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: bold;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 1px;
+    }
+
+    button:hover {
+      background: var(--eva-orange);
+      color: #000;
+      box-shadow: 0 0 15px var(--eva-orange);
+    }
+
+    .exercise-item {
+      border: 1px solid rgba(255, 123, 0, 0.4);
+      background: rgba(139, 92, 246, 0.08);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .solution {
+      display: none;
+      border-left: 3px solid var(--eva-green);
+      background: #050508;
+      color: var(--eva-green);
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .sys-footer {
+      text-align: right;
+      font-size: 0.75rem;
+      color: var(--eva-purple);
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="hazard-bar"></div>
+
+  <div class="card">
+    <div class="header-tag">
+      <h1>MAGI // CONVERSOR ANGULAR</h1>
+      <span class="status-badge">SYNC RATIO: 100%</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- Panel de Entradas -->
+      <div>
+        <div class="input-group">
+          <label>[01] SEXAGESIMAL // GRADOS DECIMALES (°)</label>
+          <input type="number" id="degDec" step="any" value="45">
+        </div>
+
+        <div class="input-group">
+          <label>[02] SEXAGESIMAL // GRADOS, MINUTOS, SEGUNDOS</label>
+          <div class="dms-row">
+            <div><span>GRADOS (°)</span><input type="number" id="dmsD" value="45"></div>
+            <div><span>MINUTOS (')</span><input type="number" id="dmsM" value="0"></div>
+            <div><span>SEGUNDOS (")</span><input type="number" id="dmsS" step="any" value="0"></div>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>[03] SISTEMA RADIAL // RADIANES (RAD)</label>
+          <input type="number" id="radDec" step="any" value="0.785398">
+          <span id="radPi">>> VALOR EXACTO: 0.2500 π RAD</span>
+        </div>
+
+        <div class="input-group">
+          <label>[04] SISTEMA CENTESIMAL // GONIANES (ᵍ)</label>
+          <input type="number" id="gradDec" step="any" value="50">
+        </div>
+      </div>
+
+      <!-- Radar Geométrico -->
+      <div class="radar-box">
+        <div style="font-size: 0.8rem; margin-bottom: 8px; color: var(--eva-green);">TARGET ANGLE LOCK // AT-FIELD</div>
+        <canvas id="angleCanvas" width="260" height="260"></canvas>
+        <p style="font-size: 0.75rem; margin-bottom: 0;">[ARRASTRA EL CURSOR SOBRE EL RADAR PARA CALIBRAR]</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banco de Ejercicios -->
+  <div class="card">
+    <div class="header-tag">
+      <h2>SIMULACIÓN DE ENTRENAMIENTO</h2>
+      <button onclick="generarEjercicios()">[ RECARGAR MATRIZ ]</button>
+    </div>
+    <div id="ejerciciosContainer"></div>
+  </div>
+
+  <div class="hazard-bar"></div>
+  <div class="sys-footer">SYSTEM: MELCHIOR-1 / BALTHASAR-2 / CASPER-3 // NERV HQ</div>
+</div>
+
+<script>
+  const degDec = document.getElementById('degDec');
+  const dmsD = document.getElementById('dmsD');
+  const dmsM = document.getElementById('dmsM');
+  const dmsS = document.getElementById('dmsS');
+  const radDec = document.getElementById('radDec');
+  const radPi = document.getElementById('radPi');
+  const gradDec = document.getElementById('gradDec');
+  const canvas = document.getElementById('angleCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function updateAll(degrees, source) {
+    if (isNaN(degrees)) return;
+
+    if (source !== 'deg') degDec.value = Number(degrees.toFixed(6));
+
+    if (source !== 'dms') {
+      const sign = degrees < 0 ? -1 : 1;
+      const absDeg = Math.abs(degrees);
+      const d = Math.floor(absDeg);
+      const minFloat = (absDeg - d) * 60;
+      const m = Math.floor(minFloat);
+      const s = Number(((minFloat - m) * 60).toFixed(2));
+      dmsD.value = d * sign;
+      dmsM.value = m;
+      dmsS.value = s;
+    }
+
+    if (source !== 'rad') {
+      const rad = degrees * (Math.PI / 180);
+      radDec.value = Number(rad.toFixed(6));
+    }
+    radPi.textContent = `>> VALOR EXACTO: ${(degrees / 180).toFixed(4)} π RAD`;
+
+    if (source !== 'grad') {
+      gradDec.value = Number((degrees * (10 / 9)).toFixed(6));
+    }
+
+    drawRadar(degrees);
+  }
+
+  degDec.addEventListener('input', () => updateAll(parseFloat(degDec.value), 'deg'));
+  [dmsD, dmsM, dmsS].forEach(el => {
+    el.addEventListener('input', () => {
+      const d = parseFloat(dmsD.value) || 0;
+      const m = parseFloat(dmsM.value) || 0;
+      const s = parseFloat(dmsS.value) || 0;
+      const sign = d < 0 ? -1 : 1;
+      const total = sign * (Math.abs(d) + m / 60 + s / 3600);
+      updateAll(total, 'dms');
+    });
+  });
+  radDec.addEventListener('input', () => updateAll(parseFloat(radDec.value) * (180 / Math.PI), 'rad'));
+  gradDec.addEventListener('input', () => updateAll(parseFloat(gradDec.value) * 0.9, 'grad'));
+
+  // Radar estilo NERV
+  function drawRadar(deg) {
+    const cx = canvas.width / 2, cy = canvas.height / 2, r = 105;
+    ctx.fillStyle = '#050508';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Anillos concéntricos tácticos
+    ctx.strokeStyle = 'rgba(255, 123, 0, 0.25)';
+    [35, 70, r].forEach(radius => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    });
+
+    // Ejes de mira
+    ctx.beginPath();
+    ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height);
+    ctx.stroke();
+
+    // Barrido del ángulo
+    const rad = -deg * (Math.PI / 180);
+    ctx.fillStyle = 'rgba(57, 255, 20, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r * 0.65, 0, rad, deg > 0);
+    ctx.fill();
+
+    // Vector láser verde neón
+    ctx.strokeStyle = '#39ff14';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + r * Math.cos(rad), cy + r * Math.sin(rad));
+    ctx.stroke();
+
+    // Punto de impacto (Target)
+    const tx = cx + r * Math.cos(rad);
+    const ty = cy + r * Math.sin(rad);
+    ctx.strokeStyle = '#ff2a2a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(tx - 6, ty - 6, 12, 12);
+    ctx.lineWidth = 1;
+  }
+
+  // Interacción táctil y mouse
+  let dragging = false;
+  function handleCanvasPointer(e) {
+    if (e.cancelable) e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = clientX - rect.left - canvas.width / 2;
+    const y = clientY - rect.top - canvas.height / 2;
+    let angle = Math.atan2(-y, x) * (180 / Math.PI);
+    if (angle < 0) angle += 360;
+    updateAll(Math.round(angle), 'canvas');
+  }
+
+  canvas.addEventListener('mousedown', e => { dragging = true; handleCanvasPointer(e); });
+  window.addEventListener('mousemove', e => { if (dragging) handleCanvasPointer(e); });
+  window.addEventListener('mouseup', () => dragging = false);
+
+  canvas.addEventListener('touchstart', e => { dragging = true; handleCanvasPointer(e); }, { passive: false });
+  window.addEventListener('touchmove', e => { if (dragging) handleCanvasPointer(e); }, { passive: false });
+  window.addEventListener('touchend', () => dragging = false);
+
+  // Generador de ejercicios
+  function generarEjercicios() {
+    const cont = document.getElementById('ejerciciosContainer');
+    cont.innerHTML = '';
+    for (let i = 1; i <= 3; i++) {
+      const randDeg = Math.floor(Math.random() * 350) + 10;
+      const rad = (randDeg * Math.PI / 180).toFixed(4);
+      const item = document.createElement('div');
+      item.className = 'exercise-item';
+      item.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <span><strong>[OBJETIVO 0${i}]</strong> CONVERTIR <b>${randDeg}°</b> A RADIANES Y GONIANES.</span>
+          <button style="padding:5px 10px; font-size:0.75rem;" onclick="this.parentElement.nextElementSibling.style.display='block'">DECODIFICAR</button>
+        </div>
+        <div class="solution">
+          > RADIANES: ${randDeg}° × (π / 180°) = <b>${(randDeg/180).toFixed(4)}π RAD</b> (≈ ${rad} RAD)<br>
+          > CENTESIMAL: ${randDeg}° × (10 / 9) = <b>${(randDeg*10/9).toFixed(2)}ᵍ</b>
+        </div>
+      `;
+      cont.appendChild(item);
+    }
+  }
+
+  updateAll(45, 'init');
+  generarEjercicios();
+</script>
+</body>
+  </html>
+  
